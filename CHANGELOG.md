@@ -9,6 +9,7 @@
 - New KSP bugfix : **LinuxArialFallback** Linux only. Fix text in mod IMGUI windows wrapping or clipping due to missing Arial font.
 - Improved the **FastLoader** patch to reuse the initial GameDatabase directory tree during the second config pass while refreshing files and directories created or modified by `Startup.Instantly` addons. Avoids reparsing unchanged configs and saves several seconds in heavily modded installs.
 - Improved the **FastLoader** second config pass by refreshing GameData directories in parallel and using faster filesystem functions.
+- Improved the **MinorPerfTweaks** patch to cache the transform names `ModuleJettison` splits from its name list on every frame in the editor, removing about 140 bytes of garbage per jettison module (engine shrouds, heat shields...) per frame.
 - Improved the **AsteroidAndCometDrillCache** patch to use the new vessel wide `PartModule` lookup cache instead of piggybacking on the `ModuleResourceHarvester` cache. The asteroid/comet lookups done by `ModuleAsteroidDrill` and `ModuleCometDrill` on every update now never fall back to a full vessel scan.
 
 **Bug Fixes**
