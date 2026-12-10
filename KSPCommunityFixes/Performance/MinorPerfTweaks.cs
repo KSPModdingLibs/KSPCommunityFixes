@@ -25,6 +25,8 @@ namespace KSPCommunityFixes.Performance
 
             AddPatch(PatchType.Transpiler, typeof(PQS), nameof(PQS.StartSphere));
 
+            AddPatch(PatchType.Override, typeof(ModuleJettison), nameof(ModuleJettison.FetchActiveMeshTransform));
+
             // Part has a large number of isX methods that boil down to part.HasModuleImplementing<T>
             // or part.FindModuleImplementing<T>. Override them to use the cached Fast variants instead.
             AddPatch(PatchType.Override, typeof(Part), nameof(Part.isKerbalEVA));
@@ -121,6 +123,33 @@ namespace KSPCommunityFixes.Performance
         {
             if (part.IsNotNullRef() && part.PartActionWindow.IsNotNullOrDestroyed())
                 part.PartActionWindow.displayDirty = true;
+        }
+
+        // ModuleJettison.FetchActiveMeshTransform() splits its comma-separated list of transform names on every call, and
+        // ModuleJettison.LateUpdate() calls it on every frame in the editor, for every jettison module: about 140 bytes
+        // of garbage per module per frame. Cache the split names per list, the lists being part config values.
+        private static readonly Dictionary<string, string[]> jettisonNameLists = new Dictionary<string, string[]>();
+
+        private static Transform ModuleJettison_FetchActiveMeshTransform_Override(ModuleJettison mj, string nameList)
+        {
+            // a null list throws in Split(), as in stock
+            if (nameList == null || !jettisonNameLists.TryGetValue(nameList, out string[] names))
+            {
+                names = nameList.Split(',');
+                jettisonNameLists[nameList] = names;
+            }
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                Transform transform = mj.part.FindModelTransform(names[i]);
+                if (transform.IsNotNullOrDestroyed() && transform.gameObject.activeSelf)
+                {
+                    mj.activejettisonName = names[i];
+                    return transform;
+                }
+            }
+
+            return mj.jettisonTransform;
         }
 
         private static PQSCache GetPQSCache(Type _)
