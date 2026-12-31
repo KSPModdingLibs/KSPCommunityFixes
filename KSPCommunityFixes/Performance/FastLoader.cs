@@ -1051,7 +1051,7 @@ namespace KSPCommunityFixes.Performance
         {
             // The combined bundle bytes, or null when no DDS texture was bundle-eligible.
             public byte[] Bytes;
-            // The eligible textures, to be looked up in the loaded bundle by File.url.
+            // The eligible textures, to be looked up in the loaded bundle by GetBundledTextureName().
             public List<BundleItem> Items;
         }
 
@@ -1132,6 +1132,10 @@ namespace KSPCommunityFixes.Performance
             }
         }
 
+        // Files that only differ by their extension share the same url, so the url alone can't identify a
+        // texture in the bundle.
+        private static string GetBundledTextureName(UrlFile file) => $"{file.url}.{file.fileExtension}";
+
         /// <summary>
         /// Can we include this request in the asset bundle?
         /// </summary>
@@ -1176,7 +1180,7 @@ namespace KSPCommunityFixes.Performance
             {
                 req.Bundled = true;
                 TextureBundleBuilder.TextureEntry entry = new(
-                    req.File.url,
+                    GetBundledTextureName(req.File),
                     hdr.Width, hdr.Height, hdr.MipCount,
                     hdr.ClassicTextureFormat, hdr.ColorSpace, readable: false,
                     sourcePath, hdr.DataOffset, hdr.StreamedSize);
@@ -1295,7 +1299,7 @@ namespace KSPCommunityFixes.Performance
                 TextureLoadRequest req = item.Request;
 
                 if (!state.Failed && map != null
-                    && map.TryGetValue(req.File.url, out Texture2D tex) && tex.IsNotNullOrDestroyed())
+                    && map.TryGetValue(GetBundledTextureName(req.File), out Texture2D tex) && tex.IsNotNullOrDestroyed())
                 {
                     req.Result = new TextureInfo(req.File, tex, item.IsNormalMap, isReadable: false, isCompressed: true);
                     req.Status = TextureLoadRequest.State.Ready;
