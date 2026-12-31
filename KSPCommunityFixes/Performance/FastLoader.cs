@@ -2803,7 +2803,10 @@ namespace KSPCommunityFixes.Performance
                 yield break;
             }
 
-            Texture2D texture = tgaImage.CreateTexture(mipmap: true, linear: false, compress: true, compressHighQuality: true, allowRead: true);
+            // The normal map swizzle below needs uncompressed pixels. CreateTexture() ignores its compress
+            // argument and compresses only if compressHighQuality is true.
+            bool isNormalMap = req.File.name.EndsWith("NRM");
+            Texture2D texture = tgaImage.CreateTexture(mipmap: true, linear: false, compress: true, compressHighQuality: !isNormalMap, allowRead: true);
             if (texture.IsNullOrDestroyed())
             {
                 req.ErrorMessage = "TGA: CreateTexture failed";
@@ -2811,7 +2814,6 @@ namespace KSPCommunityFixes.Performance
                 yield break;
             }
 
-            bool isNormalMap = req.File.name.EndsWith("NRM");
             if (isNormalMap)
             {
                 bool isPot = Numerics.IsPowerOfTwo(texture.width) && Numerics.IsPowerOfTwo(texture.height);
